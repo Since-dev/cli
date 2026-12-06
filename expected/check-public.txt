@@ -8,19 +8,19 @@ $ since check
             scalene/scalene-gui/anthropic.ts:30   use claude-sonnet-5-5
             https://platform.claude.com/docs/en/about-claude/model-deprecations
 
-  passed    gpt-4 on OpenAI API: retirement 2026-10-23
+  ended     gpt-4 on OpenAI API: retirement 2026-10-23
             scalene/scalene-gui/openai.ts:150  and 1 more   use gpt-5.6-sol
             https://developers.openai.com/api/docs/deprecations
 
-  passed    gemini-2.0-flash on Gemini API: retirement no sooner than 2026-06-01
+  ended     gemini-2.0-flash on Gemini API: retirement no sooner than 2026-06-01
             scalene/scalene-gui/gemini.ts:48   use gemini-3.6-flash
             https://ai.google.dev/gemini-api/docs/deprecations
 
-  passed    Python 3.9: end of life 2025-10-31
+  ended     Python 3.9: end of life 2025-10-31
             .github/workflows/build-and-upload.yml
             https://endoflife.date/python
 
-  passed    NumPy 1.25: end of life 2025-06-18
+  ended     NumPy 1.25: end of life 2025-06-18
             test/automatic/dataframe/dataframe-select-optimized.py:2  and 18 more   use 2.4.6
             write "numpy>=2.4.6",   at pyproject.toml:44
             https://endoflife.date/numpy

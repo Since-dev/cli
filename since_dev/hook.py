@@ -341,7 +341,7 @@ def _dated_line(finding):
     if not isinstance(days, int) or isinstance(days, bool):
         when = ""
     elif days < 0:
-        when = ", passed"
+        when = ", already ended"
     elif days == 0:
         when = ", today"
     else:

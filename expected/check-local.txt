@@ -3,11 +3,11 @@ $ since check
   This folder  2 files checked
   2 with a date   5 undated   7 checked
 
-  passed    numpy 1.25.0: NumPy 1.25: end of life 2025-06-18; move to 2.4
+  ended     numpy 1.25.0: NumPy 1.25: end of life 2025-06-18; move to 2.4
             services/worker/pyproject.toml:4   use 2.4
             https://endoflife.date/numpy
 
-  passed    Node.js 18: end of life 2025-04-30; move to 24
+  ended     Node.js 18: end of life 2025-04-30; move to 24
             package.json:3   use 24
             https://endoflife.date/nodejs
 

@@ -286,7 +286,7 @@ const placeOf = (where) => {
 /** One dated finding in a line: what, where, the date and how far, and what to move to. */
 function datedLine(finding) {
   const name = [finding.surface?.name, finding.surface?.kind === "model" ? null : finding.version].filter(Boolean).join(" ")
-  const when = typeof finding.daysLeft !== "number" ? "" : finding.daysLeft < 0 ? ", passed" : finding.daysLeft === 0 ? ", today" : `, in ${finding.daysLeft} ${finding.daysLeft === 1 ? "day" : "days"}`
+  const when = typeof finding.daysLeft !== "number" ? "" : finding.daysLeft < 0 ? ", already ended" : finding.daysLeft === 0 ? ", today" : `, in ${finding.daysLeft} ${finding.daysLeft === 1 ? "day" : "days"}`
   const date = finding.effectiveDate ? `${finding.effectiveDate}${when}` : String(finding.reason ?? "").trim().split(/(?<=\.)\s/)[0]
   const where = placeOf(finding.where)
   return `${name}${where ? ` (${where})` : ""}: ${date}${finding.replacement ? `; use ${finding.replacement}` : ""}`

@@ -251,7 +251,7 @@ def fails(item, fail_on):
 
 def day_label(days_left):
     if days_left < 0:
-        return "passed"
+        return "ended"
     if days_left == 0:
         return "today"
     return "1 day" if days_left == 1 else "%s days" % num(days_left)

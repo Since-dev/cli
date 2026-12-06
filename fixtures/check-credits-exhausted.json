@@ -1,0 +1,35 @@
+{
+  "args": [
+    "check"
+  ],
+  "env": {
+    "SINCE_DEV_KEY": "fixture-key"
+  },
+  "origin": "git@github.com:acme/shop.git",
+  "files": {
+    "package.json": "{\n  \"name\": \"shop\",\n  \"engines\": { \"node\": \"18\" },\n  \"dependencies\": {\n    \"request\": \"2.88.2\",\n    \"express\": \"4.19.2\",\n    \"openai\": \"4.20.0\"\n  }\n}\n",
+    "services/worker/pyproject.toml": "[project]\nname = \"worker\"\nrequires-python = \">=3.8\"\ndependencies = [\"pydantic==1.10.13\", \"numpy==1.25.0\"]\n",
+    "node_modules/express/package.json": "{}",
+    "README.md": "# shop\n"
+  },
+  "now": "2026-11-10T15:00:00.000Z",
+  "http": [
+    {
+      "request": "POST /v1/check",
+      "status": 402,
+      "body": {
+        "error": "credits_exhausted",
+        "message": "This workspace has used this month's 1,000 credits and has no extra credits. They reset on December 1. To keep going now, buy extra credits ($3 per 1,000): https://app.since.dev/billing?buy=credits Or move to Pro, $49 a month with 20,000 credits and 20 fix pull requests a month, and extra credits at $2 per 1,000: https://app.since.dev/billing?plan=pro",
+        "details": {
+          "included": 1000,
+          "used": 1000,
+          "needed": 20,
+          "resetsAt": "2026-12-01T12:00:00.000Z",
+          "boughtCredits": 0,
+          "topUpUrl": "https://app.since.dev/billing?buy=credits",
+          "planUrl": "https://app.since.dev/billing?plan=pro"
+        }
+      }
+    }
+  ]
+}

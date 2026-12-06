@@ -12,7 +12,7 @@ $ since
             src/ai/summarize.ts:8   use gpt-5.6-sol
             https://developers.openai.com/api/docs/deprecations
 
-  passed    Node.js 20: end of life 2026-04-30
+  ended     Node.js 20: end of life 2026-04-30
             .github/workflows/ci.yml   use 24
             https://endoflife.date/nodejs
 

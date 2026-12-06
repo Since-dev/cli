@@ -197,7 +197,7 @@ export function fails(item, failOn) {
 }
 
 export function dayLabel(daysLeft) {
-  if (daysLeft < 0) return "passed"
+  if (daysLeft < 0) return "ended"
   if (daysLeft === 0) return "today"
   return daysLeft === 1 ? "1 day" : `${num(daysLeft)} days`
 }

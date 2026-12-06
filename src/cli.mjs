@@ -11,7 +11,7 @@ import { BRIEF_TIMEOUT_MS, HOOK_TIMEOUT_MS, namesSomething, nearestDeclarations,
 import { briefAnswer, claudeEvents, CLIENTS, stopAnswer, writeAnswer } from "./clients.mjs"
 import * as text from "./render.mjs"
 
-export const VERSION = "0.9.0"
+export const VERSION = "0.9.1"
 const DEFAULT_API = "https://api.since.dev"
 const SITE = "https://since.dev"
 const APP = "https://app.since.dev"

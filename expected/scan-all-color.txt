@@ -15,11 +15,11 @@ $ since https://github.com/Abilityai/trinity --all
 [2m            src/frontend/package.json   use 4.3.5[0m
 [2m            https://endoflife.date/tailwind-css[0m
 
-  [31mpassed    [0mNode.js 20: end of life 2026-04-30
+  [31mended     [0mNode.js 20: end of life 2026-04-30
 [2m            .github/workflows/frontend-build.yml   use 24[0m
 [2m            https://endoflife.date/nodejs[0m
 
-  [31mpassed    [0mclaude-3-sonnet-20240229 on Claude API: retirement 2025-07-21
+  [31mended     [0mclaude-3-sonnet-20240229 on Claude API: retirement 2025-07-21
 [2m            src/backend/services/ops_costs_service.py:188   use claude-sonnet-5-5[0m
 [2m            https://platform.claude.com/docs/en/about-claude/model-deprecations[0m
 
