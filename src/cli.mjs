@@ -11,7 +11,7 @@ import { BRIEF_TIMEOUT_MS, HOOK_TIMEOUT_MS, namesSomething, nearestDeclarations,
 import { briefAnswer, claudeEvents, CLIENTS, stopAnswer, writeAnswer } from "./clients.mjs"
 import * as text from "./render.mjs"
 
-export const VERSION = "0.9.1"
+export const VERSION = "0.10.0"
 const DEFAULT_API = "https://api.since.dev"
 const SITE = "https://since.dev"
 const APP = "https://app.since.dev"
@@ -67,7 +67,7 @@ function help(p) {
     [" hook session-start", "run by your coding agent as a session starts: this project's brief"],
   ]
   const options = [
-    ["--all", "show every finding"],
+    ["--all", "show every finding; init: set up every coding agent"],
     ["--json", "print the answer as JSON"],
     ["--local", "check the manifests in this folder, not GitHub"],
     ["--watch", "check: keep watching the manifests here"],
@@ -999,7 +999,7 @@ export async function run(argv, io) {
   if (command === "calendar") return calendarCommand(ctx)
   if (command === "changed") return changedCommand(ctx)
   if (command === "stack") return stackCommand(ctx)
-  if (command === "init") return init(io, p, { dryRun: Boolean(args.flags["dry-run"]), yes: Boolean(args.flags.yes), hook: Boolean(args.flags.hook), preCommit: Boolean(args.flags["pre-commit"]) })
+  if (command === "init") return init(io, p, { dryRun: Boolean(args.flags["dry-run"]), yes: Boolean(args.flags.yes), hook: Boolean(args.flags.hook), preCommit: Boolean(args.flags["pre-commit"]), all: Boolean(args.flags.all) })
   if (command === "login") return loginCommand(ctx)
   if (command === "logout") return logoutCommand(ctx)
   if (command === "watches") return words.length ? removeWatchCommand(ctx, words[1]) : watchesCommand(ctx)

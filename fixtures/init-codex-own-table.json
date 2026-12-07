@@ -1,0 +1,12 @@
+{
+  "args": [
+    "init",
+    "--yes"
+  ],
+  "files": {
+    ".codex/config.toml": "[mcp_servers.since]\nurl = \"http://localhost:8787/mcp\"\n",
+    ".mcp.json": "{\n  \"mcpServers\": {\n    \"since\": {\n      \"type\": \"http\",\n      \"url\": \"https://api.since.dev/mcp\"\n    }\n  }\n}\n"
+  },
+  "now": "2026-12-06T15:00:00.000Z",
+  "http": []
+}

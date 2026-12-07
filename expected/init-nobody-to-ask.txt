@@ -8,5 +8,7 @@ $ since init
   Would write   GEMINI.md                Gemini CLI's rule
   Would write   AGENTS.md                the rule Codex and other agents read
 
+  Also for Codex, Gemini CLI, Devin Desktop, Zed, Kiro, Junie, Amp and OpenCode: npx since-dev init --all.
+
   Nothing was written: there is nobody to ask here. Run npx since-dev init --yes to write them.
 --- exit 0

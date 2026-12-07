@@ -1,0 +1,20 @@
+$ since init --all --dry-run
+
+  Would write   .mcp.json                Claude Code
+  Would write   .cursor/mcp.json         Cursor
+  Would write   .vscode/mcp.json         VS Code
+  Would write   .codex/config.toml       Codex
+  Would write   .gemini/settings.json    Gemini CLI
+  Would write   .devin/mcp_config.json   Devin Desktop
+  Would write   .zed/settings.json       Zed
+  Would write   .kiro/settings/mcp.json  Kiro
+  Would write   .junie/mcp/mcp.json      Junie
+  Would write   .amp/settings.json       Amp
+  Would write   opencode.json            OpenCode
+  Would write   .claude/rules/since.md   Claude Code's rule
+  Would write   .cursor/rules/since.mdc  Cursor's rule
+  Would write   GEMINI.md                Gemini CLI's rule
+  Would write   AGENTS.md                the rule Codex and other agents read
+
+  Nothing was written. Run since init --all to write them.
+--- exit 0

@@ -8,6 +8,8 @@ $ since init --yes --pre-commit
   Wrote         GEMINI.md                Gemini CLI's rule
   Wrote         AGENTS.md                the rule Codex and other agents read
 
+  Also for Codex, Gemini CLI, Devin Desktop, Zed, Kiro, Junie, Amp and OpenCode: since init --all.
+
   Commit these files: everyone who clones this repository gets the same setup.
   The first tool call opens a sign-in in the browser. No key goes in any file.
   Wrote         .git/hooks/pre-commit  git checks what each commit stages (yours only, not committed)

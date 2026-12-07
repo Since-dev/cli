@@ -1,5 +1,5 @@
 $ since --help
-since-dev 0.9.1: what in this repository is about to stop working
+since-dev 0.10.0: what in this repository is about to stop working
 
 Usage
   npx since-dev                       check this repository (reads the origin remote)
@@ -18,7 +18,7 @@ Usage
   npx since-dev hook session-start    run by your coding agent as a session starts: this project's brief
 
 Options
-  --all                show every finding
+  --all                show every finding; init: set up every coding agent
   --json               print the answer as JSON
   --local              check the manifests in this folder, not GitHub
   --watch              check: keep watching the manifests here

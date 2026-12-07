@@ -1,0 +1,14 @@
+{
+  "args": [
+    "init",
+    "--yes"
+  ],
+  "files": {
+    "/home/dev/.codex/config.toml": "model = \"gpt-5.5\"\n",
+    "/home/dev/.config/amp/settings.json": "{}\n",
+    ".zed/settings.json": "// Zed settings for this project\n{\n  \"tab_size\": 2\n}\n",
+    "opencode.json": "{\n  \"$schema\": \"https://opencode.ai/config.json\",\n  \"mcp\": {\n    \"github\": { \"type\": \"local\", \"command\": [\"github-mcp\"] }\n  }\n}\n"
+  },
+  "now": "2026-12-06T15:00:00.000Z",
+  "http": []
+}

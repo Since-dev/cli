@@ -81,18 +81,26 @@ It shows the files it would write and asks before it writes them:
 | `.mcp.json` | Claude Code |
 | `.cursor/mcp.json` | Cursor |
 | `.vscode/mcp.json` | VS Code |
+| `.codex/config.toml` | Codex, when it is set up here |
+| `.gemini/settings.json` | Gemini CLI, when it is set up here |
+| `.devin/mcp_config.json` | Devin Desktop (formerly Windsurf), when it is set up here |
+| `.zed/settings.json` | Zed, when it is set up here |
+| `.kiro/settings/mcp.json` | Kiro, when it is set up here |
+| `.junie/mcp/mcp.json` | Junie, when it is set up here |
+| `.amp/settings.json` | Amp, when it is set up here |
+| `opencode.json` | OpenCode, when it is set up here |
 | `.claude/rules/since.md` | Claude Code's rule |
 | `.cursor/rules/since.mdc` | Cursor's rule |
 | `GEMINI.md` | Gemini CLI's rule, between two markers |
 | `AGENTS.md` | The rule Codex and other agents read, between two markers |
 
-The first three connect the Since.dev tools. The other four hold one short rule that says when to check: before the agent writes a model ID, adds or upgrades a dependency, or writes a runtime version. Connecting the tools alone leaves it to the agent to think of them. The rule is what makes it check without being asked.
+The config files connect the Since.dev tools. Claude Code, Cursor and VS Code always get theirs; each other agent gets its file when it is in use here (its folder in the repository, or its own folder in your home directory), and `--all` writes every one. Codex reads its file in a trusted project and signs in with `codex mcp login since`; Amp asks you to approve a project's server once (`amp mcp approve since`). The last four files hold one short rule that says when to check: before the agent writes a model ID, adds or upgrades a dependency, or writes a runtime version. Connecting the tools alone leaves it to the agent to think of them. The rule is what makes it check without being asked.
 
 `--yes` writes without asking, for a script. `--dry-run` only shows what it would write.
 
 Commit the files and everyone who clones the repository gets the same setup. No key goes in any file: the first tool call opens a sign-in in the browser.
 
-It only ever adds its own: the `since` entry in the three config files, its two rule files, and its marked block in `GEMINI.md` and `AGENTS.md`. Everything else in those files stays as it is, a second run changes nothing, and a file it cannot read as plain JSON is left alone with the lines to add by hand.
+It only ever adds its own: the `since` entry in each config file, its two rule files, and its marked block in `GEMINI.md` and `AGENTS.md`. Everything else in those files stays as it is, a second run changes nothing, and a file it cannot read as plain JSON (Zed's settings often have comments), or a Codex `[mcp_servers.since]` table of your own, is left alone with the lines to add by hand.
 
 ## What it sends
 

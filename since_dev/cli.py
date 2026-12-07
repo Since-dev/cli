@@ -84,7 +84,7 @@ def help_text(p):
         [" hook session-start", "run by your coding agent as a session starts: this project's brief"],
     ]
     options = [
-        ["--all", "show every finding"],
+        ["--all", "show every finding; init: set up every coding agent"],
         ["--json", "print the answer as JSON"],
         ["--local", "check the manifests in this folder, not GitHub"],
         ["--watch", "check: keep watching the manifests here"],
@@ -1166,7 +1166,7 @@ def run(argv, io):
     if command == "stack":
         return stack_command(ctx)
     if command == "init":
-        return init(io, p, dry_run=bool(flags.get("dry-run")), yes=bool(flags.get("yes")), hook=bool(flags.get("hook")), pre_commit=bool(flags.get("pre-commit")))
+        return init(io, p, dry_run=bool(flags.get("dry-run")), yes=bool(flags.get("yes")), hook=bool(flags.get("hook")), pre_commit=bool(flags.get("pre-commit")), all=bool(flags.get("all")))
     if command == "login":
         return login_command(ctx)
     if command == "logout":

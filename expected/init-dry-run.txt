@@ -11,5 +11,7 @@ $ since init --dry-run
   .vscode/mcp.json is not plain JSON, so it was left alone. Add this under "servers" by hand:
     "since": {"type":"http","url":"https://api.since.dev/mcp"}
 
+  Also for Codex, Gemini CLI, Devin Desktop, Zed, Kiro, Junie, Amp and OpenCode: since init --all.
+
   Nothing was written. Run since init to write them.
 --- exit 0

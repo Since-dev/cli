@@ -11,7 +11,7 @@ import unittest
 
 from since_dev import __version__
 from since_dev.cli import parse_args, run, watch_name
-from since_dev.init import BLOCK, CLAUDE_RULE, CURSOR_RULE, MCP_URL, RULE, RULES, TARGETS, merge_config, merge_rule, merge_whole, said_yes
+from since_dev.init import BLOCK, CLAUDE_RULE, CURSOR_RULE, MCP_URL, MORE, RULE, RULES, TARGETS, TOML_BLOCK, merge_config, merge_rule, merge_toml, merge_whole, said_yes
 from since_dev.local import PATTERNS, check_body, parse_repo, pattern_regexp
 from since_dev.render import ago, wait
 
@@ -255,6 +255,21 @@ class Pieces(unittest.TestCase):
         self.assertEqual(merge_rule(added["text"])["status"], "same")
         stale = added["text"].replace("## Since.dev", "## An older heading")
         self.assertEqual(merge_rule(stale)["text"], added["text"])
+
+    def test_init_sets_up_more_agents_and_leaves_another_codex_table_alone(self):
+        self.assertEqual([agent["what"] for agent in MORE], ["Codex", "Gemini CLI", "Devin Desktop", "Zed", "Kiro", "Junie", "Amp", "OpenCode"])
+        for agent in MORE:
+            if agent.get("format") == "toml":
+                continue
+            self.assertIn(MCP_URL, agent["entry"].values())
+            first = merge_config(None, agent["key"], agent["entry"])
+            self.assertEqual(merge_config(first["text"], agent["key"], agent["entry"])["status"], "same")
+        self.assertEqual(merge_toml(None), {"status": "new", "text": TOML_BLOCK})
+        added = merge_toml('model = "gpt-5.5"\n\n[mcp_servers.github]\ncommand = "gh"\n\n\n')
+        self.assertEqual(added["text"], 'model = "gpt-5.5"\n\n[mcp_servers.github]\ncommand = "gh"\n\n' + TOML_BLOCK)
+        self.assertEqual(merge_toml(added["text"])["status"], "same")
+        self.assertEqual(merge_toml('[mcp_servers.since]\nurl="%s"\n[profile]\n' % MCP_URL)["status"], "same")
+        self.assertEqual(merge_toml('[mcp_servers.since]\nurl = "http://localhost:8787/mcp"\n')["status"], "skipped")
 
     def test_init_gives_each_coding_agent_its_own_rule(self):
         self.assertEqual([rule["file"] for rule in RULES], [".claude/rules/since.md", ".cursor/rules/since.mdc", "GEMINI.md", "AGENTS.md"])

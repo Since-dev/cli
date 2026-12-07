@@ -7,7 +7,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs"
 import { test } from "node:test"
 
 import { VERSION, parseArgs, run, watchName } from "./src/cli.mjs"
-import { BLOCK, CLAUDE_RULE, CURSOR_RULE, MCP_URL, RULE, RULES, TARGETS, mergeConfig, mergeRule, mergeWhole, saidYes } from "./src/init.mjs"
+import { BLOCK, CLAUDE_RULE, CURSOR_RULE, MCP_URL, MORE, RULE, RULES, TARGETS, TOML_BLOCK, mergeConfig, mergeRule, mergeToml, mergeWhole, saidYes } from "./src/init.mjs"
 import { checkBody, parseRepo, patternRegExp } from "./src/local.mjs"
 import { ago, wait } from "./src/render.mjs"
 
@@ -198,6 +198,28 @@ test("init adds its own entry and nothing else, and a second run changes nothing
   const stale = added.text.replace("## Since.dev", "## An older heading")
   assert.equal(mergeRule(stale).text, added.text)
   assert.equal(mergeRule(`${added.text}\nMore of the team's own rules.\n`).status, "same")
+})
+
+test("init sets up more agents where they are in use, each with the server's URL, and leaves another Codex table alone", () => {
+  assert.deepEqual(MORE.map((agent) => agent.what), ["Codex", "Gemini CLI", "Devin Desktop", "Zed", "Kiro", "Junie", "Amp", "OpenCode"])
+  for (const agent of MORE) {
+    assert.ok(agent.uses.length > 0 && agent.home.length > 0, agent.what)
+    if (agent.format === "toml") continue
+    assert.ok(Object.values(agent.entry).includes(MCP_URL), agent.what)
+    const first = mergeConfig(null, agent.key, agent.entry)
+    assert.equal(mergeConfig(first.text, agent.key, agent.entry).status, "same")
+  }
+  // Gemini CLI reads streamable HTTP from httpUrl (url is SSE there), and Amp's key is one literal dotted name.
+  assert.deepEqual(MORE.find((agent) => agent.what === "Gemini CLI").entry, { httpUrl: MCP_URL })
+  assert.equal(MORE.find((agent) => agent.what === "Amp").key, "amp.mcpServers")
+
+  assert.deepEqual(mergeToml(null), { status: "new", text: TOML_BLOCK })
+  const added = mergeToml('model = "gpt-5.5"\n\n[mcp_servers.github]\ncommand = "gh"\n\n\n')
+  assert.equal(added.text, `model = "gpt-5.5"\n\n[mcp_servers.github]\ncommand = "gh"\n\n${TOML_BLOCK}`)
+  assert.equal(mergeToml(added.text).status, "same")
+  assert.equal(mergeToml(`[mcp_servers.since]\nurl="${MCP_URL}"\n[profile]\n`).status, "same")
+  // Someone's own table of that name, pointed elsewhere, is theirs: left alone.
+  assert.equal(mergeToml('[mcp_servers.since]\nurl = "http://localhost:8787/mcp"\n').status, "skipped")
 })
 
 test("init gives each coding agent its own rule, the same words in each, and writes nothing without a yes", () => {

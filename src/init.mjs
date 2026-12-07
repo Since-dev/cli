@@ -10,6 +10,22 @@ export const TARGETS = [
   { file: ".cursor/mcp.json", key: "mcpServers", entry: { url: MCP_URL }, what: "Cursor" },
   { file: ".vscode/mcp.json", key: "servers", entry: { type: "http", url: MCP_URL }, what: "VS Code" },
 ]
+// The agents set up where they are in use: their folder or file in the repository, or their own folder in the home directory
+// (with --all, every one). Each reads a project file of its own, checked against its docs on Dec 6, 2026. `after` is the one
+// step the agent asks of a person before it uses a project's server.
+export const MORE = [
+  { file: ".codex/config.toml", format: "toml", what: "Codex", uses: [".codex"], home: [".codex"], after: "Codex reads .codex/config.toml in a trusted project. Sign in once: codex mcp login since" },
+  { file: ".gemini/settings.json", key: "mcpServers", entry: { httpUrl: MCP_URL }, what: "Gemini CLI", uses: [".gemini"], home: [".gemini"] },
+  { file: ".devin/mcp_config.json", key: "mcpServers", entry: { url: MCP_URL }, what: "Devin Desktop", uses: [".devin"], home: [".config/devin", ".codeium/windsurf"] },
+  { file: ".zed/settings.json", key: "context_servers", entry: { url: MCP_URL }, what: "Zed", uses: [".zed"], home: [".config/zed"] },
+  { file: ".kiro/settings/mcp.json", key: "mcpServers", entry: { url: MCP_URL }, what: "Kiro", uses: [".kiro"], home: [".kiro"] },
+  { file: ".junie/mcp/mcp.json", key: "mcpServers", entry: { url: MCP_URL }, what: "Junie", uses: [".junie"], home: [".junie"] },
+  { file: ".amp/settings.json", key: "amp.mcpServers", entry: { url: MCP_URL }, what: "Amp", uses: [".amp"], home: [".config/amp"], after: "Amp asks before it starts a project's server: amp mcp approve since" },
+  { file: "opencode.json", key: "mcp", entry: { type: "remote", url: MCP_URL }, what: "OpenCode", uses: ["opencode.json", ".opencode"], home: [".config/opencode"] },
+]
+/** Codex's table for the server, as its config.toml names it. */
+export const TOML_TABLE = "[mcp_servers.since]"
+export const TOML_BLOCK = `${TOML_TABLE}\nurl = "${MCP_URL}"\n`
 export const START = "<!-- since:start -->"
 export const END = "<!-- since:end -->"
 // The rule, a paragraph to a string: what Since checks, when to call it, which tool, and what to skip. The same words wherever a coding
@@ -63,6 +79,29 @@ export function mergeConfig(text, key, entry) {
   data[key].since = entry
   return { status: "updated", text: `${JSON.stringify(data, null, indentOf(text))}\n` }
 }
+
+/**
+ * Codex's config.toml with the server's table in it, added at the end. A table of that name that is already there is the person's
+ * own: same when it names the URL, skipped (left alone, said by hand) when it names anything else.
+ */
+export function mergeToml(text) {
+  if (text === null || text.trim() === "") return { status: "new", text: TOML_BLOCK }
+  const lines = text.split("\n")
+  const at = lines.findIndex((line) => line.trim() === TOML_TABLE)
+  if (at < 0) return { status: "updated", text: `${text.replace(/\n+$/, "")}\n\n${TOML_BLOCK}` }
+  const next = lines.findIndex((line, index) => index > at && /^\s*\[/.test(line))
+  const table = lines.slice(at + 1, next < 0 ? lines.length : next)
+  return table.some((line) => line.replace(/\s+/g, "") === `url="${MCP_URL}"`) ? { status: "same", text } : { status: "skipped", text }
+}
+
+/** Whether an agent is in use here: its folder or file in the repository, or its own folder in the home directory. */
+function inUse(io, root, agent) {
+  const there = (file) => io.readFile(file) !== null || io.list(file).length > 0
+  return agent.uses.some((name) => there(`${root}/${name}`)) || agent.home.some((name) => io.list(`${io.home}/${name}`).length > 0)
+}
+
+/** "a", "a and b", "a, b and c". */
+const inWords = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names.join(""))
 
 /** AGENTS.md with the rule between its two markers: replaced when the markers are there, added at the end when they are not. */
 export function mergeRule(text) {
@@ -154,8 +193,8 @@ async function offerHook(io, program, { dryRun, yes, hook }) {
   say(["  Added. Remove it from that file to stop."])
 }
 
-export async function init(io, program, { dryRun = false, yes = false, hook = false, preCommit = false } = {}) {
-  const code = await initFiles(io, program, { dryRun, yes })
+export async function init(io, program, { dryRun = false, yes = false, hook = false, preCommit = false, all = false } = {}) {
+  const code = await initFiles(io, program, { dryRun, yes, all })
   await offerHook(io, program, { dryRun, yes, hook })
   await offerPreCommit(io, program, { dryRun, yes, preCommit })
   return code
@@ -192,9 +231,12 @@ async function offerPreCommit(io, program, { dryRun, yes, preCommit }) {
   say(["  Added. Remove that file to stop."])
 }
 
-async function initFiles(io, program, { dryRun = false, yes = false } = {}) {
+async function initFiles(io, program, { dryRun = false, yes = false, all = false } = {}) {
   const root = io.root()
-  const rows = TARGETS.map((target) => ({ ...target, result: mergeConfig(io.readFile(`${root}/${target.file}`), target.key, target.entry) }))
+  const more = MORE.filter((agent) => all || inUse(io, root, agent))
+  const notHere = MORE.filter((agent) => !more.includes(agent)).map((agent) => agent.what)
+  const config = (target) => (target.format === "toml" ? mergeToml(io.readFile(`${root}/${target.file}`)) : mergeConfig(io.readFile(`${root}/${target.file}`), target.key, target.entry))
+  const rows = [...TARGETS, ...more].map((target) => ({ ...target, result: config(target) }))
   for (const rule of RULES) {
     const text = io.readFile(`${root}/${rule.file}`)
     rows.push({ ...rule, result: rule.whole ? mergeWhole(text, rule.whole) : mergeRule(text) })
@@ -204,24 +246,32 @@ async function initFiles(io, program, { dryRun = false, yes = false } = {}) {
   const width = Math.max(...rows.map((row) => row.file.length)) + 2
   /** The list of files, as what would happen or as what did. */
   const listing = (wrote) => ["", ...rows.map((row) => `  ${WORDS[row.result.status][wrote ? 0 : 1].padEnd(14)}${row.file.padEnd(width)}${row.what}`), ""]
-  const byHand = skipped.flatMap((row) => [`  ${row.file} is not plain JSON, so it was left alone. Add this under "${row.key}" by hand:`, `    "since": ${JSON.stringify(row.entry)}`, ""])
+  const byHand = skipped.flatMap((row) =>
+    row.format === "toml"
+      ? [`  ${row.file} already has a ${TOML_TABLE} table of its own, so it was left alone. To use Since, it needs:`, ...TOML_BLOCK.trimEnd().split("\n").map((line) => `    ${line}`), ""]
+      : [`  ${row.file} is not plain JSON, so it was left alone. Add this under "${row.key}" by hand:`, `    "since": ${JSON.stringify(row.entry)}`, ""],
+  )
+  // The agents left out, in one line, with the flag that adds them.
+  const others = notHere.length ? [`  Also for ${inWords(notHere)}: ${program} init --all.`, ""] : []
   const them = changes.length === 1 ? "it" : "them"
   const say = (lines) => io.out(`${lines.join("\n")}\n`)
-  const next = ["  Commit these files: everyone who clones this repository gets the same setup.", "  The first tool call opens a sign-in in the browser. No key goes in any file."]
+  const steps = changes.filter((row) => row.after).map((row) => `  ${row.after}`)
+  const next = ["  Commit these files: everyone who clones this repository gets the same setup.", "  The first tool call opens a sign-in in the browser. No key goes in any file.", ...steps]
 
   if (!changes.length) {
-    say([...listing(true), ...byHand, "  Everything is already set up."])
+    say([...listing(true), ...byHand, ...others, "  Everything is already set up."])
     return 0
   }
   // Nothing is written before a yes: --yes on the command line, or the answer to the question. With nobody to ask, it says how.
   if (yes && !dryRun) {
     for (const row of changes) io.writeFile(`${root}/${row.file}`, row.result.text, null)
-    say([...listing(true), ...byHand, ...next])
+    say([...listing(true), ...byHand, ...others, ...next])
     return 0
   }
-  say([...listing(false), ...byHand])
-  if (dryRun) return say([`  Nothing was written. Run ${program} init to write ${them}.`]), 0
-  if (!io.tty) return say([`  Nothing was written: there is nobody to ask here. Run ${program} init --yes to write ${them}.`]), 0
+  say([...listing(false), ...byHand, ...others])
+  const again = `${program} init${all ? " --all" : ""}`
+  if (dryRun) return say([`  Nothing was written. Run ${again} to write ${them}.`]), 0
+  if (!io.tty) return say([`  Nothing was written: there is nobody to ask here. Run ${again} --yes to write ${them}.`]), 0
   if (!saidYes(await io.prompt(`  Write ${changes.length === 1 ? "this file" : `these ${changes.length} files`}? [y/N] `))) return say(["  Nothing was written."]), 0
   for (const row of changes) io.writeFile(`${root}/${row.file}`, row.result.text, null)
   say(["", `  Wrote ${changes.length === 1 ? "it" : `${changes.length} files`}.`, ...next])

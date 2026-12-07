@@ -15,6 +15,22 @@ TARGETS = [
     {"file": ".cursor/mcp.json", "key": "mcpServers", "entry": {"url": MCP_URL}, "what": "Cursor"},
     {"file": ".vscode/mcp.json", "key": "servers", "entry": {"type": "http", "url": MCP_URL}, "what": "VS Code"},
 ]
+# The agents set up where they are in use: their folder or file in the repository, or their own folder in the home directory
+# (with --all, every one). Each reads a project file of its own, checked against its docs on Dec 6, 2026. "after" is the one
+# step the agent asks of a person before it uses a project's server.
+MORE = [
+    {"file": ".codex/config.toml", "format": "toml", "what": "Codex", "uses": [".codex"], "home": [".codex"], "after": "Codex reads .codex/config.toml in a trusted project. Sign in once: codex mcp login since"},
+    {"file": ".gemini/settings.json", "key": "mcpServers", "entry": {"httpUrl": MCP_URL}, "what": "Gemini CLI", "uses": [".gemini"], "home": [".gemini"]},
+    {"file": ".devin/mcp_config.json", "key": "mcpServers", "entry": {"url": MCP_URL}, "what": "Devin Desktop", "uses": [".devin"], "home": [".config/devin", ".codeium/windsurf"]},
+    {"file": ".zed/settings.json", "key": "context_servers", "entry": {"url": MCP_URL}, "what": "Zed", "uses": [".zed"], "home": [".config/zed"]},
+    {"file": ".kiro/settings/mcp.json", "key": "mcpServers", "entry": {"url": MCP_URL}, "what": "Kiro", "uses": [".kiro"], "home": [".kiro"]},
+    {"file": ".junie/mcp/mcp.json", "key": "mcpServers", "entry": {"url": MCP_URL}, "what": "Junie", "uses": [".junie"], "home": [".junie"]},
+    {"file": ".amp/settings.json", "key": "amp.mcpServers", "entry": {"url": MCP_URL}, "what": "Amp", "uses": [".amp"], "home": [".config/amp"], "after": "Amp asks before it starts a project's server: amp mcp approve since"},
+    {"file": "opencode.json", "key": "mcp", "entry": {"type": "remote", "url": MCP_URL}, "what": "OpenCode", "uses": ["opencode.json", ".opencode"], "home": [".config/opencode"]},
+]
+TOML_TABLE = "[mcp_servers.since]"
+"""Codex's table for the server, as its config.toml names it."""
+TOML_BLOCK = '%s\nurl = "%s"\n' % (TOML_TABLE, MCP_URL)
 START = "<!-- since:start -->"
 END = "<!-- since:end -->"
 # The rule, a paragraph to a string: what Since checks, when to call it, which tool, and what to skip. The same words wherever a coding
@@ -75,6 +91,32 @@ def merge_config(text, key, entry):
         data[key] = {}
     data[key]["since"] = entry
     return {"status": "updated", "text": dumps(data, _indent_of(text)) + "\n"}
+
+
+def merge_toml(text):
+    """Codex's config.toml with the server's table in it, added at the end. A table of that name that is already there is the
+    person's own: same when it names the URL, skipped (left alone, said by hand) when it names anything else."""
+    if text is None or text.strip() == "":
+        return {"status": "new", "text": TOML_BLOCK}
+    lines = text.split("\n")
+    at = next((index for index, line in enumerate(lines) if line.strip() == TOML_TABLE), -1)
+    if at < 0:
+        return {"status": "updated", "text": "%s\n\n%s" % (text.rstrip("\n"), TOML_BLOCK)}
+    end = next((index for index in range(at + 1, len(lines)) if re.match(r"^\s*\[", lines[index])), len(lines))
+    named = any(re.sub(r"\s+", "", line) == 'url="%s"' % MCP_URL for line in lines[at + 1:end])
+    return {"status": "same", "text": text} if named else {"status": "skipped", "text": text}
+
+
+def _in_use(io, root, agent):
+    """Whether an agent is in use here: its folder or file in the repository, or its own folder in the home directory."""
+    def there(path):
+        return io.read_file(path) is not None or len(io.list(path)) > 0
+    return any(there("%s/%s" % (root, name)) for name in agent["uses"]) or any(len(io.list("%s/%s" % (io.home, name))) > 0 for name in agent["home"])
+
+
+def _in_words(names):
+    """"a", "a and b", "a, b and c"."""
+    return "%s and %s" % (", ".join(names[:-1]), names[-1]) if len(names) > 1 else "".join(names)
 
 
 def merge_rule(text):
@@ -188,8 +230,8 @@ def offer_hook(io, program, dry_run, yes, hook):
     say(["  Added. Remove it from that file to stop."])
 
 
-def init(io, program, dry_run=False, yes=False, hook=False, pre_commit=False):
-    code = _init_files(io, program, dry_run=dry_run, yes=yes)
+def init(io, program, dry_run=False, yes=False, hook=False, pre_commit=False, all=False):
+    code = _init_files(io, program, dry_run=dry_run, yes=yes, all=all)
     offer_hook(io, program, dry_run, yes, hook)
     offer_pre_commit(io, program, dry_run, yes, pre_commit)
     return code
@@ -241,9 +283,16 @@ def offer_pre_commit(io, program, dry_run, yes, pre_commit):
     say(["  Added. Remove that file to stop."])
 
 
-def _init_files(io, program, dry_run=False, yes=False):
+def _init_files(io, program, dry_run=False, yes=False, all=False):
     root = io.root()
-    rows = [dict(target, result=merge_config(io.read_file("%s/%s" % (root, target["file"])), target["key"], target["entry"])) for target in TARGETS]
+    more = [agent for agent in MORE if all or _in_use(io, root, agent)]
+    not_here = [agent["what"] for agent in MORE if agent not in more]
+
+    def config(target):
+        text = io.read_file("%s/%s" % (root, target["file"]))
+        return merge_toml(text) if target.get("format") == "toml" else merge_config(text, target["key"], target["entry"])
+
+    rows = [dict(target, result=config(target)) for target in TARGETS + more]
     for rule in RULES:
         text = io.read_file("%s/%s" % (root, rule["file"]))
         rows.append(dict(rule, result=merge_whole(text, rule["whole"]) if "whole" in rule else merge_rule(text)))
@@ -257,31 +306,39 @@ def _init_files(io, program, dry_run=False, yes=False):
 
     by_hand = []
     for row in skipped:
-        by_hand.append('  %s is not plain JSON, so it was left alone. Add this under "%s" by hand:' % (row["file"], row["key"]))
-        by_hand.append('    "since": %s' % json.dumps(row["entry"], separators=(",", ":"), ensure_ascii=False))
+        if row.get("format") == "toml":
+            by_hand.append("  %s already has a %s table of its own, so it was left alone. To use Since, it needs:" % (row["file"], TOML_TABLE))
+            by_hand.extend("    " + line for line in TOML_BLOCK.rstrip().split("\n"))
+        else:
+            by_hand.append('  %s is not plain JSON, so it was left alone. Add this under "%s" by hand:' % (row["file"], row["key"]))
+            by_hand.append('    "since": %s' % json.dumps(row["entry"], separators=(",", ":"), ensure_ascii=False))
         by_hand.append("")
+    # The agents left out, in one line, with the flag that adds them.
+    others = ["  Also for %s: %s init --all." % (_in_words(not_here), program), ""] if not_here else []
     them = "it" if len(changes) == 1 else "them"
 
     def say(lines):
         io.out("\n".join(lines) + "\n")
 
     after = ["  Commit these files: everyone who clones this repository gets the same setup.", "  The first tool call opens a sign-in in the browser. No key goes in any file."]
+    after += ["  " + row["after"] for row in changes if row.get("after")]
 
     if not changes:
-        say(listing(True) + by_hand + ["  Everything is already set up."])
+        say(listing(True) + by_hand + others + ["  Everything is already set up."])
         return 0
     # Nothing is written before a yes: --yes on the command line, or the answer to the question. With nobody to ask, it says how.
     if yes and not dry_run:
         for row in changes:
             io.write_file("%s/%s" % (root, row["file"]), row["result"]["text"], None)
-        say(listing(True) + by_hand + after)
+        say(listing(True) + by_hand + others + after)
         return 0
-    say(listing(False) + by_hand)
+    say(listing(False) + by_hand + others)
+    again = "%s init%s" % (program, " --all" if all else "")
     if dry_run:
-        say(["  Nothing was written. Run %s init to write %s." % (program, them)])
+        say(["  Nothing was written. Run %s to write %s." % (again, them)])
         return 0
     if not io.tty:
-        say(["  Nothing was written: there is nobody to ask here. Run %s init --yes to write %s." % (program, them)])
+        say(["  Nothing was written: there is nobody to ask here. Run %s --yes to write %s." % (again, them)])
         return 0
     if not said_yes(io.prompt("  Write %s? [y/N] " % ("this file" if len(changes) == 1 else "these %d files" % len(changes)))):
         say(["  Nothing was written."])
